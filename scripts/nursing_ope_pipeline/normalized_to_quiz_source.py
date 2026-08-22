@@ -42,8 +42,38 @@ def require_list(value: Any, context: str) -> list[Any]:
     return require(value, isinstance(value, list), context, "an array")
 
 
+def question_is_explicitly_excluded(item: dict[str, Any], *, index: int) -> bool:
+    review = item.get("review")
+    if review is None:
+        return False
+    review = require_object(review, f"questions[{index}].review")
+    if review.get("decision") != "exclude":
+        return False
+    review_status = require_string(review.get("status"), f"questions[{index}].review.status")
+    require(review_status, review_status == "completed", f"questions[{index}].review.status", "'completed' when decision is 'exclude'")
+    require_string(review.get("exclusion_reason"), f"questions[{index}].review.exclusion_reason")
+    return True
+
+
+def question_ready_for_conversion(item: dict[str, Any], *, index: int, status: str, raw_choices: list[Any], flags: list[Any]) -> bool:
+    if status != "official" or len(raw_choices) != 4 or flags:
+        return False
+    review = item.get("review")
+    if review is None:
+        return True
+    review = require_object(review, f"questions[{index}].review")
+    review_status = require_string(review.get("status"), f"questions[{index}].review.status")
+    decision = review.get("decision")
+    return review_status == "completed" and decision == "ready" or (
+        review_status == "pending" and decision is None
+    )
+
+
 def convert_question(question: Any, *, index: int) -> dict[str, Any] | None:
     item = require_object(question, f"questions[{index}]")
+    if question_is_explicitly_excluded(item, index=index):
+        return None
+
     answer = require_object(item.get("answer"), f"questions[{index}].answer")
     status = require_string(answer.get("status"), f"questions[{index}].answer.status")
     if status == "annulled":
@@ -51,7 +81,7 @@ def convert_question(question: Any, *, index: int) -> dict[str, Any] | None:
 
     raw_choices = require_list(item.get("choices"), f"questions[{index}].choices")
     flags = require_list(item.get("quality_flags", []), f"questions[{index}].quality_flags")
-    if status != "official" or len(raw_choices) != 4 or flags:
+    if not question_ready_for_conversion(item, index=index, status=status, raw_choices=raw_choices, flags=flags):
         fail(f"Question {index + 1} needs review and cannot be converted")
 
     prompt = require_string(item.get("prompt"), f"questions[{index}].prompt")

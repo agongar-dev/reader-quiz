@@ -125,9 +125,11 @@ Adapter policy:
 
 - accepts only `reader-quiz.exam-normalized.v1` input;
 - rejects duplicate JSON object keys before validation, including nested objects;
-- exports only ready questions with four official choices and omits officially annulled questions;
-- rejects any exam with `include_by_default: false`, any non-annulled question that still needs review, malformed
-  `answer.choice_id` mappings, or an empty post-annulment result;
+- exports only ready questions with four official choices and omits both officially annulled questions and explicit
+  overlay exclusions;
+- accepts both baseline-deterministically-ready questions and reviewed `decision: "ready"` questions, while rejecting
+  unresolved questions, malformed `answer.choice_id` mappings, exams with `include_by_default: false`, and empty
+  post-exclusion results;
 - creates missing output parent directories and publishes deterministic pretty UTF-8 JSON with a trailing newline via
   same-directory atomic replacement, preserving an existing output unless the replacement fully succeeds.
 
