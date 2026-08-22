@@ -1,0 +1,519 @@
+{
+  "schema": "reader-quiz.exam-overlay.v1",
+  "corpus": "baleares_official_primary",
+  "questions": {
+    "baleares-2023-primer-llamamiento#5": {
+      "decision": "exclude",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified instruction-page OCR fragment against the official PDFs."
+      ],
+      "exclude_reason": "Instruction-page fragment before question 1; this stable slot does not contain a deterministic four-choice question."
+    },
+    "baleares-2023-primer-llamamiento#9": {
+      "decision": "exclude",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified instruction-page OCR fragment against the official PDFs."
+      ],
+      "exclude_reason": "Instruction-page fragment without question content or four official choices."
+    },
+    "baleares-2023-primer-llamamiento#2": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Stable fragment maps to official question 1; restored the official stem, choices, and answer."
+      ],
+      "prompt": "Según la Ley 16/2003, de 28 de mayo, de cohesión y calidad del Sistema Nacional de Salud, señale cuál de las prestaciones siguientes no está incluida en la atención sanitaria especializada:",
+      "choices": [
+        "La hospitalización en régimen de internamiento.",
+        "Las actividades en materia de prevención, promoción de la salud, atención familiar y atención comunitaria.",
+        "La asistencia especializada en hospital de día, médico y quirúrgico.",
+        "La atención paliativa a pacientes terminales."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#7": {
+      "decision": "exclude",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified mixed OCR fragment against the official PDFs."
+      ],
+      "exclude_reason": "Mixed fragment spanning official questions 4 and 5; no deterministic single-question mapping remains in this stable slot."
+    },
+    "baleares-2023-primer-llamamiento#6": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Restored the clean official choices and verified the answer key."
+      ],
+      "choices": [
+        "Es el tipo de maltrato que tiene como objetivo dañar a la mujer por medio de ejercer daño a sus seres queridos, especialmente a sus hijos.",
+        "Es el conjunto de conductas violentas dirigidas hacia los progenitores o los adultos que ocupan su lugar con el objetivo de obtener control o poder sobre ellos.",
+        "Es un tipo de violencia hacia el hombre cuando está generada por su pareja —sea una mujer u otro hombre— utilizando tácticas emocionales, físicas, sexuales o intimidantes.",
+        "Es el tipo de maltrato ejercido hacia una mujer provocado por su pareja cuando esta es otra mujer."
+      ],
+      "official_answer": "A"
+    },
+    "baleares-2023-primer-llamamiento#92": {
+      "decision": "exclude",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified duplicate OCR split against the official PDFs."
+      ],
+      "exclude_reason": "Partial duplicate fragment of the official Glasgow question without answer choices."
+    },
+    "baleares-2023-primer-llamamiento#13": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Stable fragment maps to official question 9; restored the full stem and official answer."
+      ],
+      "prompt": "¿Cuál de los supuestos siguientes corresponde a un paciente con 13 puntos en la escala de Glasgow?",
+      "choices": [
+        "Paciente con apertura ocular espontánea que responde de manera correctamente orientada y que obedece órdenes sencillas.",
+        "Paciente que localiza los estímulos dolorosos, responde de manera confusa y abre los ojos espontáneamente.",
+        "Paciente que abre los ojos a los estímulos dolorosos, usa un lenguaje incomprensible, pero obedece órdenes en la medida de sus posibilidades.",
+        "Paciente recientemente traqueostomizado que presenta apertura ocular espontánea y obedece órdenes."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#11": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the page-break spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "Hemorragia masiva que proviene del tubo digestivo.",
+        "Prueba funcional para comprobar el grado de audición.",
+        "Vómitos con restos hemáticos.",
+        "Derrame de sangre proveniente de vasos sanguíneos ubicados en la fosa nasal."
+      ],
+      "official_answer": "D"
+    },
+    "baleares-2023-primer-llamamiento#14": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the next-question OCR spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "Entre 4,5 % y 5 %.",
+        "Entre 8,5 % y 9 %.",
+        "Entre 6,5 % y 7 %.",
+        "Entre 7,5 % y 8 %."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#16": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Restored the missing fourth official choice and verified the answer key."
+      ],
+      "choices": [
+        "...isquemia miocárdica.",
+        "...lesión miocárdica.",
+        "...necrosis miocárdica.",
+        "...bloqueo de rama izquierda."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#17": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#18": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the page-break spill from the official choices and verified the answer key."
+      ],
+      "prompt": "En la atención de la mujer gestante se recomienda hacer el test de O'Sullivan en el primer trimestre del embarazo. Señale la respuesta incorrecta:",
+      "choices": [
+        "Gestantes con antecedentes de diabetes gestacional y antecedentes de diabetes mellitus en familiares de primer grado.",
+        "Gestantes de 35 años o más y con un índice de masa corporal de 30 o más y sin antecedentes de diabetes mellitus.",
+        "Gestantes afroamericanas de cualquier edad e índice de masa corporal.",
+        "La estrategia del Grupo Español de Diabetes y Embarazo (GEDE 2015) recomienda hacer el cribado a toda gestante."
+      ],
+      "official_answer": "D"
+    },
+    "baleares-2023-primer-llamamiento#20": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#21": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#22": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the page-break spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "Hacer la higiene de manos inmediatamente antes y después de cualquier manipulación de la sonda vesical.",
+        "Mantener el flujo de orina libre de obstáculos en el circuito y la bolsa colectora por debajo del nivel de la vejiga.",
+        "Utilizar antisépticos en la higiene diaria.",
+        "Mantener siempre cerrado el sistema colector (sonda uretral, tubo de drenaje y bolsa colectora)."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#24": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Restored the truncated official stem, choices, and answer."
+      ],
+      "choices": [
+        "Empezar con treinta compresiones torácicas, hacer dos ventilaciones de rescate, avisar al 112 y continuar con la RCP en secuencias de treinta compresiones y dos ventilaciones hasta que traigan un desfibrilador.",
+        "Avisar al 112, empezar con dos ventilaciones de rescate, hacer 30 compresiones torácicas y continuar con la RCP en secuencias de dos ventilaciones y treinta compresiones hasta que traigan el desfibrilador.",
+        "Conectar el desfibrilador, avisar al 112, empezar con dos ventilaciones de rescate, hacer 30 compresiones torácicas y continuar con la RCP en secuencias de dos ventilaciones y treinta compresiones.",
+        "Avisar al 112, empezar con 30 compresiones torácicas, hacer dos ventilaciones de rescate y continuar con la RCP en secuencias de treinta compresiones y dos ventilaciones hasta que traigan el desfibrilador."
+      ],
+      "official_answer": "D"
+    },
+    "baleares-2023-primer-llamamiento#30": {
+      "decision": "exclude",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified duplicated OCR continuation against the official PDFs."
+      ],
+      "exclude_reason": "Trailing duplicate continuation of official question 24 without an independent complete stem."
+    },
+    "baleares-2023-primer-llamamiento#25": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#1": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Stable fragment maps to official question 26; restored the official stem, choices, and answer."
+      ],
+      "prompt": "¿Cómo se denomina, en epidemiología, la cantidad de casos nuevos de una enfermedad que aparecen durante un periodo de tiempo determinado?",
+      "choices": [
+        "Prevalencia.",
+        "Eficacia.",
+        "Incidencia.",
+        "Incipiencia."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#27": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Restored the truncated fourth official choice and verified the answer key."
+      ],
+      "choices": [
+        "Personas incluidas en el Programa de Paciente Crónico Complejo.",
+        "Personas incluidas en el Programa de Paciente Crónico Avanzado.",
+        "Pacientes en riesgo de exclusión social o con poca capacidad de autocuidado.",
+        "Personas en situación de dependencia con un índice de Barthel superior a 80 y un índice de Pfeiffer inferior a 4."
+      ],
+      "official_answer": "D"
+    },
+    "baleares-2023-primer-llamamiento#28": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the next-question OCR spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "Proteger al paciente, mientras esté a su cuidado, de posibles tratos humillantes, degradantes, o de cualquier otro tipo de ofensas a su dignidad personal.",
+        "En el ejercicio de sus funciones, respetar la libertad del paciente a elegir y controlar la atención que se le presta.",
+        "Mantener informado al paciente usando un lenguaje claro y adecuado a su capacidad de comprensión.",
+        "Cuando el paciente no esté en condiciones físicas o psíquicas de dar el consentimiento, el enfermero no puede buscarlo mediante sus familiares o allegados."
+      ],
+      "official_answer": "D"
+    },
+    "baleares-2023-primer-llamamiento#31": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#32": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the next-question OCR spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "Amputación con desarticulación modificada del tobillo.",
+        "Amputación por debajo de la rodilla.",
+        "Amputación con desarticulación de la rodilla.",
+        "Amputación por encima de la rodilla."
+      ],
+      "official_answer": "A"
+    },
+    "baleares-2023-primer-llamamiento#34": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#35": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#36": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Removed trailing OCR spill from choice D and retained the verified official answer key."
+      ],
+      "choices": [
+        "Riesgo de cansancio del rol de cuidador.",
+        "Trastorno del patrón del sueño.",
+        "Aislamiento social.",
+        "Negación eficaz."
+      ],
+      "official_answer": "D"
+    },
+    "baleares-2023-primer-llamamiento#39": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Restored the clean official stem and choices and verified the answer key."
+      ],
+      "prompt": "Según la Organización Mundial de la Salud, la higiene de manos tiene cinco momentos para evitar las infecciones relacionadas con la asistencia sanitaria. Señale la respuesta correcta:",
+      "choices": [
+        "Antes del contacto directo con la familia, antes de una tarea limpia/aséptica, después de exponerse a líquidos corporales, después de vaciar la bolsa colectora de orina y después del contacto con el entorno del paciente.",
+        "Antes del contacto directo con el paciente, antes de una tarea limpia/aséptica, después de exponerse a líquidos corporales, después de tocar al paciente y después del contacto con el entorno del paciente.",
+        "Antes del contacto directo con el paciente, antes de una tarea limpia/aséptica, después de exponerse a líquidos corporales, tras tocar la cama del paciente y tras el contacto con el entorno del paciente.",
+        "La Organización Mundial de la Salud recomienda cuatro momentos para el lavado de manos."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#42": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Restored the missing official choice set and verified the answer key."
+      ],
+      "choices": [
+        "Xantomatosis.",
+        "Xerosis.",
+        "Xerostomía.",
+        "Xantocromía."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#43": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the next-question OCR spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "Teratógenos, mutágenos y carcinógenos.",
+        "Clark I, Clark II, Clark III y Clark IV.",
+        "Vesicantes, irritantes de riesgo alto, irritantes de riesgo bajo, no irritantes.",
+        "Necrosantes, esclerosantes y exfoliantes."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#47": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Restored the contaminated fourth official choice and verified the answer key."
+      ],
+      "choices": [
+        "El anestésico se administra en el espacio subaracnoideo.",
+        "La cantidad de anestésicos administrados es mayor que en la anestesia epidural.",
+        "Para administrarla se atraviesa la duramadre.",
+        "Una de las complicaciones más frecuentes cuando se administra es la cefalea posterior a la punción."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#52": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the next-question OCR spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "El equipo de infusión debe cambiarse cada 48 o 72 horas.",
+        "Hay que cambiar frecuentemente el apósito para valorar el punto de inserción de la vía central, al menos cada 12 horas.",
+        "Hay que comprobar el etiquetado correcto, la integridad de la bolsa y el aspecto correcto de la nutrición.",
+        "Una solución de concentración mayor de 1.000 mOsm/L puede administrarse a través de una vía periférica."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#55": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Restored the contaminated fourth official choice and verified the answer key."
+      ],
+      "choices": [
+        "Compromiso neurovascular, incluidas la estasis venosa y la disminución del riesgo arterial.",
+        "Fiebre.",
+        "Maceración de la piel.",
+        "Síndrome compartimental."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#59": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the next-question OCR spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "Condrificación.",
+        "Inflamación.",
+        "Formación de callo óseo.",
+        "Remodelación de hueso maduro."
+      ],
+      "official_answer": "A"
+    },
+    "baleares-2023-primer-llamamiento#62": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#63": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#64": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Removed trailing OCR spill from choice D and retained the verified official answer key."
+      ],
+      "choices": [
+        "Aumento del exudado.",
+        "Presencia de tejido de granulación.",
+        "Edema en los bordes de la úlcera.",
+        "Exudado purulento."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#66": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#67": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the page-break spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "Aumento de peso.",
+        "Rubicundez facial.",
+        "Hipotensión.",
+        "Osteopenia."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2023-primer-llamamiento#70": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the next-question OCR spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "Se trata de la postura de esgrima, que suele desaparecer a partir de los 6 meses.",
+        "Se trata del reflejo de Babinski, que suele desaparecer a los 12 meses.",
+        "Se trata del reflejo de marcha automática, que desaparece entre los 2 y los 3 meses.",
+        "Se trata del reflejo de prensión plantar, que desaparece sobre los 10-12 meses."
+      ],
+      "official_answer": "B"
+    },
+    "baleares-2023-primer-llamamiento#72": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Trimmed the end-of-document OCR spill from the official choices and verified the answer key."
+      ],
+      "choices": [
+        "Por regla general, el consentimiento debe darse por escrito.",
+        "Se puede dar consentimiento verbal en los casos de procedimientos diagnósticos y terapéuticos invasores.",
+        "Toda actuación en el ámbito de la salud de un paciente —excepto las intervenciones clínicas indispensables por motivos de riesgo inminente para la salud del paciente o por riesgo para la salud pública— necesita su consentimiento libre y voluntario una vez que haya valorado las opciones tras haber recibido la información necesaria.",
+        "No es necesario el consentimiento en los casos de pacientes con formación sanitaria."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2024-segundo-llamamiento#23": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Restored the third and fourth official choices and verified the answer key."
+      ],
+      "choices": [
+        "Enterpriese Foundation for Quality Movement, una filosofía en la que se busca la excelencia en los resultados de las organizaciones.",
+        "External Federation for Qualified Model, organización que se ha dedicado a tangibilizar los principios de la calidad total para que sean aplicables a las organizaciones. Para ello ha desarrollado un modelo de gestión de la calidad total o excelencia.",
+        "European Foundation for Quality Model, organización que se ha dedicado a tangibilizar los principios de la calidad total para que sean aplicables a las organizaciones. Para ello ha desarrollado un modelo de gestión de la calidad total o excelencia.",
+        "European Foundation for Quality Model, una normativa desarrollada por la ISO para el aseguramiento de los sistemas de calidad de las organizaciones."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2024-segundo-llamamiento#38": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2024-segundo-llamamiento#53": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "C"
+    },
+    "baleares-2024-segundo-llamamiento#63": {
+      "decision": "ready",
+      "reviewed_at": "2026-08-22",
+      "notes": [
+        "Verified the official answer key."
+      ],
+      "official_answer": "C"
+    }
+  }
+}

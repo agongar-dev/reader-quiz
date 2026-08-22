@@ -58,7 +58,7 @@ python3 scripts/nursing_ope_pipeline/ope_corpus.py report --by-corpus
 python3 scripts/nursing_ope_pipeline/ope_corpus.py report --by-corpus --json
 
 # Normalize parsed JSON into reader-quiz.exam-normalized.v1 files.
-# When a selected corpus has a repository-local default overlay, normalize applies it automatically.
+# Baleares uses the repository-local overlay contract by default.
 python3 scripts/nursing_ope_pipeline/ope_corpus.py normalize
 
 # Disable overlays for baselines/tests
@@ -66,7 +66,7 @@ python3 scripts/nursing_ope_pipeline/ope_corpus.py normalize --no-overlay
 
 # Select an explicit overlay file
 python3 scripts/nursing_ope_pipeline/ope_corpus.py normalize \
-  --overlay /tmp/reviewed-overlay.json
+  --overlay scripts/nursing_ope_pipeline/overlays/baleares_official_primary.v1.json
 
 # Include the adjacent corpus only when explicitly requested
 python3 scripts/nursing_ope_pipeline/ope_corpus.py normalize --include-adjacent-excluded
@@ -107,9 +107,20 @@ After the last source sweep, the manifest contains:
 - 7 verified 2025-or-later official recency candidates.
 - 3 additional official sources kept separate from the checklist.
 
-The current normalized/review workflow intentionally stops before `.quiz` conversion. The next human-owned step is
-reviewing `.cache/nursing_ope/review_queue.json`, fixing or excluding low-quality items, then adapting only ready
-`reader-quiz.exam-normalized.v1` files into `quiz-source-v1` JSON before running the `.quiz` converter.
+The normalized/review workflow now has complete Baleares overlay decisions and supports direct host-side export into
+`quiz-source-v1` JSON before running the `.quiz` converter.
+
+Final Baleares issue #7 curation totals:
+
+- baseline flagged/reviewed questions: 44
+- overlay decisions recorded: 39 `ready`, 5 explicit `exclude`
+- total usable ready/exported questions after curation: 119
+- official annulments: 0
+- unresolved `needs_review`: 0
+- per-exam exported counts: 47 for 2023, 72 for 2024
+
+A restricted review queue may still list explicit exclusions as reviewed disposition records. Those entries are
+reviewed outcomes, not unresolved review work.
 
 ```bash
 python3 scripts/nursing_ope_pipeline/normalized_to_quiz_source.py \
@@ -136,7 +147,9 @@ Adapter policy:
 ## Overlay contract
 
 `normalize` may apply a compact versioned overlay keyed by stable `<exam-id>#<ordinal>` IDs after base normalization
-and before readiness is computed.
+and before readiness is computed. The default Baleares contract lives at
+`scripts/nursing_ope_pipeline/overlays/baleares_official_primary.v1.json` and records reviewed curation decisions for
+the primary Baleares corpus.
 
 ```json
 {
@@ -173,64 +186,64 @@ Guardrails:
 
 ## Review queue shape
 
-`review-queue` writes `reader-quiz.exam-review-queue.v1`:
+`review-queue` writes `reader-quiz.exam-review-queue.v1`. After Baleares curation, a restricted
+`review-queue --only-needs-review --corpus baleares_official_primary` run still contains the five reviewed explicit
+exclusions:
 
 ```json
 {
   "schema": "reader-quiz.exam-review-queue.v1",
   "normalized_dir": ".cache/nursing_ope/normalized",
-  "exam_count": 1,
-  "review_item_count": 2,
+  "exam_count": 2,
+  "review_item_count": 5,
   "corpora": [
     {
       "corpus": "baleares_official_primary",
-      "exams": 1,
-      "ready_exams": 0,
-      "needs_review_exams": 1,
+      "exams": 2,
+      "ready_exams": 2,
+      "needs_review_exams": 0,
       "blocked_empty_exams": 0,
-      "questions": 4,
-      "ready_questions": 2,
-      "needs_review_questions": 1,
+      "questions": 124,
+      "ready_questions": 119,
+      "needs_review_questions": 0,
       "excluded_annulled_questions": 0,
-      "excluded_explicit_questions": 1
+      "excluded_explicit_questions": 5
     }
   ],
   "exams": [
     {
+      "id": "baleares-2023-primer-llamamiento",
+      "corpus": "baleares_official_primary",
+      "status": "ready",
+      "questions": 52,
+      "ready": 47,
+      "needs_review": 0,
+      "excluded_annulled": 0,
+      "excluded_explicit": 5
+    },
+    {
       "id": "baleares-2024-segundo-llamamiento",
       "corpus": "baleares_official_primary",
-      "status": "needs_review",
-      "questions": 4,
-      "ready": 2,
-      "needs_review": 1,
+      "status": "ready",
+      "questions": 72,
+      "ready": 72,
+      "needs_review": 0,
       "excluded_annulled": 0,
-      "excluded_explicit": 1
+      "excluded_explicit": 0
     }
   ],
   "review_items": [
     {
-      "exam_id": "baleares-2024-segundo-llamamiento",
+      "exam_id": "baleares-2023-primer-llamamiento",
       "corpus": "baleares_official_primary",
-      "ordinal": 3,
-      "status": "needs_review",
-      "review_decision": null,
-      "quality_flags": ["missing_official_answer"],
-      "answer_status": "missing",
-      "choice_count": 4,
-      "prompt_preview": "...",
-      "normalized_path": ".cache/nursing_ope/normalized/baleares-2024-segundo-llamamiento.json"
-    },
-    {
-      "exam_id": "baleares-2024-segundo-llamamiento",
-      "corpus": "baleares_official_primary",
-      "ordinal": 4,
+      "ordinal": 5,
       "status": "excluded_explicit",
       "review_decision": "exclude",
       "quality_flags": [],
       "answer_status": "out_of_range",
       "choice_count": 0,
       "prompt_preview": "...",
-      "normalized_path": ".cache/nursing_ope/normalized/baleares-2024-segundo-llamamiento.json"
+      "normalized_path": ".cache/nursing_ope/normalized/baleares-2023-primer-llamamiento.json"
     }
   ]
 }

@@ -401,6 +401,40 @@ class OverlayNormalizationTest(unittest.TestCase):
         self.assertIsNone(ready_question["review"]["decision"])
         self.assertEqual(ope_corpus.question_review_status(flagged_question), "needs_review")
 
+    def test_production_baleares_overlay_has_expected_decision_totals(self) -> None:
+        overlay = ope_corpus.load_overlay(ope_corpus.DEFAULT_BALEARES_OVERLAY)
+        decisions = [record.decision for record in overlay.records.values()]
+        self.assertEqual(len(decisions), 44)
+        self.assertEqual(decisions.count("ready"), 39)
+        self.assertEqual(decisions.count("exclude"), 5)
+
+    def test_production_baleares_overlay_keeps_expected_exam_distribution_and_exclusions(self) -> None:
+        overlay = ope_corpus.load_overlay(ope_corpus.DEFAULT_BALEARES_OVERLAY)
+        by_exam: dict[str, dict[str, int]] = {}
+        excluded_ids: list[str] = []
+        for record in overlay.records.values():
+            bucket = by_exam.setdefault(record.exam_id, {"ready": 0, "exclude": 0})
+            bucket[record.decision] += 1
+            if record.decision == "exclude":
+                excluded_ids.append(record.question_id)
+        self.assertEqual(
+            by_exam,
+            {
+                "baleares-2023-primer-llamamiento": {"ready": 35, "exclude": 5},
+                "baleares-2024-segundo-llamamiento": {"ready": 4, "exclude": 0},
+            },
+        )
+        self.assertEqual(
+            sorted(excluded_ids),
+            [
+                "baleares-2023-primer-llamamiento#30",
+                "baleares-2023-primer-llamamiento#5",
+                "baleares-2023-primer-llamamiento#7",
+                "baleares-2023-primer-llamamiento#9",
+                "baleares-2023-primer-llamamiento#92",
+            ],
+        )
+
 
 def argparse_namespace(**kwargs: object):
     defaults = {
