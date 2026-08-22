@@ -10,6 +10,7 @@ into `.quiz` artifacts.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 import shutil
@@ -28,8 +29,11 @@ DEFAULT_WORKDIR = Path(".cache/nursing_ope")
 SCHEMA = "reader-quiz.exam-source.v1"
 NORMALIZED_SCHEMA = "reader-quiz.exam-normalized.v1"
 REVIEW_QUEUE_SCHEMA = "reader-quiz.exam-review-queue.v1"
+OVERLAY_SCHEMA = "reader-quiz.exam-overlay.v1"
 DEFAULT_NORMALIZED_DIRNAME = "normalized"
 EXCLUDED_ADJACENT_CORPUS = "adjacent_enfermeria_excluded_by_default"
+DEFAULT_BALEARES_OVERLAY = SCRIPT_DIR / "overlays" / "baleares_official_primary.v1.json"
+OVERLAY_QUESTION_ID = re.compile(r"^(?P<exam_id>[a-z0-9][a-z0-9-]*)#(?P<ordinal>[1-9]\d*)$")
 CORPUS_POLICIES = {
     "baleares_official_primary": {"source_kind": "official_primary", "include_by_default": True},
     "fuden_2022_2024_checklist": {"source_kind": "official_checklist", "include_by_default": True},
@@ -66,6 +70,40 @@ class ManifestEntry:
             official_urls=raw.get("official_urls"),
             corpus=raw["corpus"],
         )
+
+
+@dataclass(frozen=True)
+class OverlayRecord:
+    question_id: str
+    exam_id: str
+    ordinal: int
+    decision: str
+    reviewed_at: str
+    notes: tuple[str, ...]
+    exclusion_reason: str | None
+    prompt: str | None
+    choices: tuple[str, ...] | None
+    official_answer: str | None
+
+
+@dataclass(frozen=True)
+class OverlayPayload:
+    source: str
+    corpus: str
+    records: dict[str, OverlayRecord]
+
+
+def fail_overlay(source: Path | str, message: str) -> RuntimeError:
+    return RuntimeError(f"overlay {source}: {message}")
+
+
+def reject_duplicate_object_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key {key!r} is not allowed")
+        result[key] = value
+    return result
 
 
 def load_manifest(path: Path) -> dict[str, Any]:
@@ -624,6 +662,14 @@ def normalize_question(question: dict[str, Any], source_path: Path) -> dict[str,
             "source": "official_answer_key",
         },
         "quality_flags": note_to_quality_flags(notes, len(raw_choices)),
+        "review": {
+            "status": "pending",
+            "decision": None,
+            "reviewed_at": None,
+            "notes": [],
+            "exclusion_reason": None,
+        },
+        "provenance": {"overlay": None},
         "raw_refs": {
             "parsed_json_path": str(source_path),
             "source_question_ordinal": question.get("ordinal"),
@@ -637,10 +683,286 @@ def normalize_question(question: dict[str, Any], source_path: Path) -> dict[str,
     }
 
 
-def normalize_exam(entry: ManifestEntry, source_path: Path) -> dict[str, Any]:
+def require_overlay_object(value: Any, context: str, source: Path | str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise fail_overlay(source, f"{context} must be an object")
+    return value
+
+
+def require_overlay_string(value: Any, context: str, source: Path | str) -> str:
+    if not isinstance(value, str) or not value:
+        raise fail_overlay(source, f"{context} must be a non-empty string")
+    return value
+
+
+def require_overlay_allowed_keys(
+    value: dict[str, Any],
+    *,
+    allowed: set[str],
+    context: str,
+    source: Path | str,
+) -> None:
+    unknown = sorted(key for key in value if key not in allowed)
+    if unknown:
+        raise fail_overlay(source, f"{context} contains unsupported field(s): {', '.join(unknown)}")
+
+
+def require_overlay_notes(value: Any, context: str, source: Path | str) -> tuple[str, ...]:
+    if not isinstance(value, list):
+        raise fail_overlay(source, f"{context} must be an array")
+    notes: list[str] = []
+    for index, item in enumerate(value):
+        if not isinstance(item, str):
+            raise fail_overlay(source, f"{context}[{index}] must be a string")
+        notes.append(item)
+    return tuple(notes)
+
+
+def require_overlay_choices(value: Any, context: str, source: Path | str) -> tuple[str, ...]:
+    if not isinstance(value, list):
+        raise fail_overlay(source, f"{context} must be an array")
+    if len(value) < 2 or len(value) > 4:
+        raise fail_overlay(source, f"{context} must contain between 2 and 4 choices")
+    choices: list[str] = []
+    for index, item in enumerate(value):
+        choices.append(require_overlay_string(item, f"{context}[{index}]", source))
+    return tuple(choices)
+
+
+def load_overlay_payload(payload: Any, *, source: Path | str) -> OverlayPayload:
+    root = require_overlay_object(payload, "document", source)
+    require_overlay_allowed_keys(root, allowed={"schema", "corpus", "questions"}, context="document", source=source)
+    schema = require_overlay_string(root.get("schema"), "schema", source)
+    if schema != OVERLAY_SCHEMA:
+        raise fail_overlay(source, f"schema must be {OVERLAY_SCHEMA!r}")
+    corpus = require_overlay_string(root.get("corpus"), "corpus", source)
+    questions = require_overlay_object(root.get("questions"), "questions", source)
+
+    records: dict[str, OverlayRecord] = {}
+    for question_id, raw_record in questions.items():
+        if not isinstance(question_id, str):
+            raise fail_overlay(source, "questions keys must be strings")
+        match = OVERLAY_QUESTION_ID.match(question_id)
+        if not match:
+            raise fail_overlay(source, f"question id {question_id!r} must match '<exam-id>#<ordinal>'")
+        record = require_overlay_object(raw_record, f"questions[{question_id!r}]", source)
+        require_overlay_allowed_keys(
+            record,
+            allowed={"decision", "reviewed_at", "notes", "exclude_reason", "prompt", "choices", "official_answer"},
+            context=f"questions[{question_id!r}]",
+            source=source,
+        )
+        decision = require_overlay_string(record.get("decision"), f"questions[{question_id!r}].decision", source)
+        if decision not in {"ready", "exclude"}:
+            raise fail_overlay(source, f"questions[{question_id!r}].decision must be 'ready' or 'exclude'")
+        reviewed_at = require_overlay_string(record.get("reviewed_at"), f"questions[{question_id!r}].reviewed_at", source)
+        notes = require_overlay_notes(record.get("notes", []), f"questions[{question_id!r}].notes", source)
+        exclusion_reason = record.get("exclude_reason")
+        if exclusion_reason is not None:
+            exclusion_reason = require_overlay_string(
+                exclusion_reason, f"questions[{question_id!r}].exclude_reason", source
+            )
+        prompt = record.get("prompt")
+        if prompt is not None:
+            prompt = require_overlay_string(prompt, f"questions[{question_id!r}].prompt", source)
+        choices = record.get("choices")
+        if choices is not None:
+            choices = require_overlay_choices(choices, f"questions[{question_id!r}].choices", source)
+        official_answer = record.get("official_answer")
+        if official_answer is not None:
+            official_answer = require_overlay_string(
+                official_answer, f"questions[{question_id!r}].official_answer", source
+            )
+            if official_answer not in {"A", "B", "C", "D"}:
+                raise fail_overlay(source, f"questions[{question_id!r}].official_answer must be one of A-D")
+
+        if decision == "exclude":
+            if not exclusion_reason:
+                raise fail_overlay(source, f"questions[{question_id!r}] exclusion requires a non-empty reason")
+            if prompt is not None or choices is not None or official_answer is not None:
+                raise fail_overlay(source, f"questions[{question_id!r}] exclusion duplicates a ready decision")
+        elif exclusion_reason is not None:
+            raise fail_overlay(source, f"questions[{question_id!r}] ready decision must not set exclude_reason")
+
+        records[question_id] = OverlayRecord(
+            question_id=question_id,
+            exam_id=match.group("exam_id"),
+            ordinal=int(match.group("ordinal")),
+            decision=decision,
+            reviewed_at=reviewed_at,
+            notes=notes,
+            exclusion_reason=exclusion_reason,
+            prompt=prompt,
+            choices=choices,
+            official_answer=official_answer,
+        )
+    return OverlayPayload(source=str(source), corpus=corpus, records=records)
+
+
+def load_overlay(path: Path) -> OverlayPayload:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_object_keys)
+    except FileNotFoundError as exc:
+        raise RuntimeError(f"overlay {path}: {exc.strerror or exc}") from exc
+    except OSError as exc:
+        raise RuntimeError(f"overlay {path}: {exc.strerror or exc}") from exc
+    except ValueError as exc:
+        raise RuntimeError(f"overlay {path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"overlay {path}: invalid JSON: {exc.msg}") from exc
+    return load_overlay_payload(payload, source=path)
+
+
+def select_overlay_path(args: argparse.Namespace, *, targets: list[tuple[Path, ManifestEntry]]) -> Path | None:
+    if args.no_overlay:
+        return None
+    if args.overlay is not None:
+        return args.overlay
+    if not DEFAULT_BALEARES_OVERLAY.exists():
+        return None
+    if any(entry.corpus == "baleares_official_primary" for _path, entry in targets):
+        return DEFAULT_BALEARES_OVERLAY
+    return None
+
+
+def filter_normalize_targets(
+    paths: list[Path],
+    entry_index: dict[str, ManifestEntry],
+    selected_corpora: set[str] | None,
+    *,
+    include_adjacent_excluded: bool,
+) -> tuple[list[tuple[Path, ManifestEntry]], int]:
+    targets: list[tuple[Path, ManifestEntry]] = []
+    skipped = 0
+    for path in paths:
+        exam_id = path.stem
+        entry = entry_index.get(exam_id)
+        if entry is None:
+            print(f"skip {exam_id}: unknown exam id in manifest", file=sys.stderr)
+            skipped += 1
+            continue
+        if not is_corpus_selected(entry, selected_corpora):
+            continue
+        if entry.corpus == EXCLUDED_ADJACENT_CORPUS and not include_adjacent_excluded:
+            skipped += 1
+            continue
+        targets.append((path, entry))
+    return targets, skipped
+
+
+def validate_overlay_targets(
+    overlay: OverlayPayload,
+    *,
+    entry_index: dict[str, ManifestEntry],
+    targets: list[tuple[Path, ManifestEntry]],
+) -> None:
+    target_ids_by_corpus = {entry.id for _path, entry in targets if entry.corpus == overlay.corpus}
+    for record in overlay.records.values():
+        entry = entry_index.get(record.exam_id)
+        if entry is None:
+            raise RuntimeError(f"overlay {overlay.source}: unknown exam id {record.exam_id}")
+        if entry.corpus != overlay.corpus:
+            raise RuntimeError(
+                f"overlay {overlay.source}: exam id {record.exam_id} does not belong to corpus {overlay.corpus}"
+            )
+        if record.exam_id not in target_ids_by_corpus:
+            raise RuntimeError(
+                f"overlay {overlay.source}: stale or unselected exam id {record.exam_id} for corpus {overlay.corpus}"
+            )
+
+
+def apply_overlay_record(
+    question: dict[str, Any],
+    record: OverlayRecord,
+    *,
+    overlay: OverlayPayload,
+) -> dict[str, Any]:
+    if question.get("answer", {}).get("status") == "annulled":
+        raise RuntimeError(f"overlay {overlay.source}: {record.question_id} cannot override an officially annulled question")
+
+    updated = copy.deepcopy(question)
+    applied: list[str] = []
+    if record.prompt is not None:
+        updated["prompt"] = record.prompt
+        applied.append("prompt")
+    if record.choices is not None:
+        updated["choices"] = [
+            {"id": chr(ord("A") + index), "text": text}
+            for index, text in enumerate(record.choices)
+        ]
+        applied.append("choices")
+    if record.official_answer is not None:
+        updated["answer"] = {
+            "choice_id": record.official_answer,
+            "status": "official",
+            "source": "overlay_official_answer",
+        }
+        applied.append("official_answer")
+
+    if record.decision == "ready":
+        choice_ids = [choice.get("id") for choice in updated.get("choices", [])]
+        answer = updated.get("answer", {})
+        if answer.get("status") != "official":
+            raise RuntimeError(f"overlay {overlay.source}: {record.question_id} ready decision requires an official answer")
+        if answer.get("choice_id") not in choice_ids:
+            raise RuntimeError(
+                f"overlay {overlay.source}: {record.question_id} official_answer does not map to the available choices"
+            )
+        if len(choice_ids) != 4:
+            raise RuntimeError(f"overlay {overlay.source}: {record.question_id} ready decision requires exactly four choices")
+        updated["quality_flags"] = []
+    else:
+        updated["quality_flags"] = []
+
+    updated["review"] = {
+        "status": "completed",
+        "decision": record.decision,
+        "reviewed_at": record.reviewed_at,
+        "notes": list(record.notes),
+        "exclusion_reason": record.exclusion_reason,
+    }
+    updated["provenance"] = {
+        "overlay": {
+            "source": overlay.source,
+            "question_id": record.question_id,
+            "decision": record.decision,
+            "applied": applied,
+        }
+    }
+    return updated
+
+
+def apply_overlay_to_questions(
+    questions: list[dict[str, Any]],
+    *,
+    exam_id: str,
+    overlay: OverlayPayload | None,
+) -> list[dict[str, Any]]:
+    if overlay is None:
+        return questions
+
+    by_ordinal = {question.get("ordinal"): question for question in questions}
+    updated: list[dict[str, Any]] = []
+    for question in questions:
+        ordinal = question.get("ordinal")
+        record = overlay.records.get(f"{exam_id}#{ordinal}")
+        if record is None:
+            updated.append(question)
+            continue
+        updated.append(apply_overlay_record(question, record, overlay=overlay))
+
+    stale_ordinals = sorted(record.ordinal for record in overlay.records.values() if record.exam_id == exam_id and record.ordinal not in by_ordinal)
+    if stale_ordinals:
+        raise RuntimeError(f"overlay {overlay.source}: stale question ids for {exam_id}: {', '.join(str(n) for n in stale_ordinals)}")
+    return updated
+
+
+def normalize_exam(entry: ManifestEntry, source_path: Path, *, overlay: OverlayPayload | None = None) -> dict[str, Any]:
     policy = corpus_policy(entry.corpus)
     parsed = json.loads(source_path.read_text(encoding="utf-8"))
     questions = [normalize_question(question, source_path) for question in parsed.get("questions", [])]
+    if overlay is not None and overlay.corpus == entry.corpus:
+        questions = apply_overlay_to_questions(questions, exam_id=entry.id, overlay=overlay)
     parse_report = summarize_exam_json(source_path)
     parse_report["source_schema"] = parsed.get("schema")
 
@@ -674,24 +996,23 @@ def cmd_normalize(args: argparse.Namespace) -> int:
         return 1
 
     selected_corpora = set(args.corpus) if args.corpus else None
+    targets, skipped = filter_normalize_targets(
+        paths,
+        entry_index,
+        selected_corpora,
+        include_adjacent_excluded=args.include_adjacent_excluded,
+    )
+    overlay_path = select_overlay_path(args, targets=targets)
+    overlay = load_overlay(overlay_path) if overlay_path is not None else None
+    if overlay is not None:
+        validate_overlay_targets(overlay, entry_index=entry_index, targets=targets)
+
     count = 0
-    skipped = 0
-    for path in paths:
-        exam_id = path.stem
-        entry = entry_index.get(exam_id)
-        if entry is None:
-            print(f"skip {exam_id}: unknown exam id in manifest", file=sys.stderr)
-            skipped += 1
-            continue
-        if not is_corpus_selected(entry, selected_corpora):
-            continue
-        if entry.corpus == EXCLUDED_ADJACENT_CORPUS and not args.include_adjacent_excluded:
-            skipped += 1
-            continue
-        normalized = normalize_exam(entry, path)
-        out = outdir / f"{exam_id}.json"
+    for path, entry in targets:
+        normalized = normalize_exam(entry, path, overlay=overlay)
+        out = outdir / f"{entry.id}.json"
         write_exam_json(normalized, out)
-        print(f"normalized {exam_id} -> {out}")
+        print(f"normalized {entry.id} -> {out}")
         count += 1
 
     print(f"Wrote {count} normalized exam(s) into {outdir}")
@@ -700,20 +1021,36 @@ def cmd_normalize(args: argparse.Namespace) -> int:
     return 0
 
 
-def question_review_status(question: dict[str, Any]) -> str:
+def question_is_ready(question: dict[str, Any]) -> bool:
     flags = set(question.get("quality_flags", []))
     answer_status = question.get("answer", {}).get("status")
     choice_count = len(question.get("choices", []))
+    review = question.get("review")
+    if choice_count != 4 or answer_status != "official" or flags:
+        return False
+    if not isinstance(review, dict):
+        return True
+    return review.get("status") == "completed" and review.get("decision") == "ready" or (
+        review.get("status") == "pending" and review.get("decision") is None
+    )
+
+
+def question_review_status(question: dict[str, Any]) -> str:
+    answer_status = question.get("answer", {}).get("status")
+    review = question.get("review", {})
+    decision = review.get("decision")
     if answer_status == "annulled":
         return "excluded_annulled"
-    if choice_count == 4 and answer_status == "official" and not flags:
+    if decision == "exclude":
+        return "excluded_explicit"
+    if question_is_ready(question):
         return "ready"
     return "needs_review"
 
 
 def summarize_normalized_exam(path: Path, data: dict[str, Any]) -> dict[str, Any]:
     questions = data.get("questions", [])
-    status_counts = {"ready": 0, "needs_review": 0, "excluded_annulled": 0}
+    status_counts = {"ready": 0, "needs_review": 0, "excluded_annulled": 0, "excluded_explicit": 0}
     for question in questions:
         status_counts[question_review_status(question)] += 1
 
@@ -736,6 +1073,7 @@ def summarize_normalized_exam(path: Path, data: dict[str, Any]) -> dict[str, Any
         "ready": status_counts["ready"],
         "needs_review": status_counts["needs_review"],
         "excluded_annulled": status_counts["excluded_annulled"],
+        "excluded_explicit": status_counts["excluded_explicit"],
     }
 
 
@@ -746,6 +1084,7 @@ def build_review_item(exam_summary: dict[str, Any], question: dict[str, Any]) ->
         "corpus": exam_summary.get("corpus"),
         "ordinal": question.get("ordinal"),
         "status": question_review_status(question),
+        "review_decision": question.get("review", {}).get("decision"),
         "quality_flags": question.get("quality_flags", []),
         "answer_status": question.get("answer", {}).get("status"),
         "choice_count": len(question.get("choices", [])),
@@ -770,6 +1109,7 @@ def aggregate_review_queue_by_corpus(exams: list[dict[str, Any]]) -> list[dict[s
                 "ready_questions": 0,
                 "needs_review_questions": 0,
                 "excluded_annulled_questions": 0,
+                "excluded_explicit_questions": 0,
             },
         )
         bucket["exams"] += 1
@@ -778,6 +1118,7 @@ def aggregate_review_queue_by_corpus(exams: list[dict[str, Any]]) -> list[dict[s
         bucket["ready_questions"] += exam["ready"]
         bucket["needs_review_questions"] += exam["needs_review"]
         bucket["excluded_annulled_questions"] += exam["excluded_annulled"]
+        bucket["excluded_explicit_questions"] += exam["excluded_explicit"]
     return [grouped[key] for key in sorted(grouped)]
 
 
@@ -827,7 +1168,8 @@ def cmd_review_queue(args: argparse.Namespace) -> int:
     for corpus in queue["corpora"]:
         print(
             f"{corpus['corpus']}: exams={corpus['exams']} ready_questions={corpus['ready_questions']} "
-            f"needs_review_questions={corpus['needs_review_questions']} annulled={corpus['excluded_annulled_questions']}"
+            f"needs_review_questions={corpus['needs_review_questions']} annulled={corpus['excluded_annulled_questions']} "
+            f"explicitly_excluded={corpus['excluded_explicit_questions']}"
         )
     return 0
 
@@ -892,6 +1234,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--corpus",
         action="append",
         help="restrict normalization to one corpus; repeat to include multiple corpora",
+    )
+    normalize.add_argument(
+        "--overlay",
+        type=Path,
+        help="overlay file to apply after base normalization and before readiness/output",
+    )
+    normalize.add_argument(
+        "--no-overlay",
+        action="store_true",
+        help="disable repository-local default overlays; useful for baseline comparisons and tests",
     )
     normalize.set_defaults(func=cmd_normalize)
 

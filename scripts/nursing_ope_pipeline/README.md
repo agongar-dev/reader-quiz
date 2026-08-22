@@ -57,8 +57,16 @@ python3 scripts/nursing_ope_pipeline/ope_corpus.py report --by-corpus
 # Emit the same report as JSON for downstream tooling
 python3 scripts/nursing_ope_pipeline/ope_corpus.py report --by-corpus --json
 
-# Normalize parsed JSON into reader-quiz.exam-normalized.v1 files
+# Normalize parsed JSON into reader-quiz.exam-normalized.v1 files.
+# When a selected corpus has a repository-local default overlay, normalize applies it automatically.
 python3 scripts/nursing_ope_pipeline/ope_corpus.py normalize
+
+# Disable overlays for baselines/tests
+python3 scripts/nursing_ope_pipeline/ope_corpus.py normalize --no-overlay
+
+# Select an explicit overlay file
+python3 scripts/nursing_ope_pipeline/ope_corpus.py normalize \
+  --overlay /tmp/reviewed-overlay.json
 
 # Include the adjacent corpus only when explicitly requested
 python3 scripts/nursing_ope_pipeline/ope_corpus.py normalize --include-adjacent-excluded
@@ -123,6 +131,44 @@ Adapter policy:
 - creates missing output parent directories and publishes deterministic pretty UTF-8 JSON with a trailing newline via
   same-directory atomic replacement, preserving an existing output unless the replacement fully succeeds.
 
+## Overlay contract
+
+`normalize` may apply a compact versioned overlay keyed by stable `<exam-id>#<ordinal>` IDs after base normalization
+and before readiness is computed.
+
+```json
+{
+  "schema": "reader-quiz.exam-overlay.v1",
+  "corpus": "baleares_official_primary",
+  "questions": {
+    "baleares-2023-primer-llamamiento#12": {
+      "decision": "ready",
+      "reviewed_at": "2025-01-15",
+      "notes": ["Corrected OCR extraction against the official PDF."],
+      "prompt": "...",
+      "choices": ["...", "...", "...", "..."],
+      "official_answer": "B"
+    },
+    "baleares-2024-segundo-llamamiento#38": {
+      "decision": "exclude",
+      "reviewed_at": "2025-01-15",
+      "notes": ["Reviewed manually."],
+      "exclude_reason": "Non-target content retained only for provenance."
+    }
+  }
+}
+```
+
+Guardrails:
+
+- unknown exam IDs, stale question ordinals, malformed records, duplicate/conflicting decisions, missing exclusion
+  reasons, and invalid corrected answer mappings fail closed;
+- official annulment is preserved and remains distinct from explicit overlay exclusions;
+- a clean non-annulled question with four choices, an official answer, and no `quality_flags` remains ready without an
+  explicit overlay record;
+- a flagged non-annulled question becomes `ready` only through an explicit overlay `decision: "ready"` that leaves
+  exactly four choices, a valid official answer, and no remaining `quality_flags`.
+
 ## Review queue shape
 
 `review-queue` writes `reader-quiz.exam-review-queue.v1`:
@@ -131,15 +177,20 @@ Adapter policy:
 {
   "schema": "reader-quiz.exam-review-queue.v1",
   "normalized_dir": ".cache/nursing_ope/normalized",
-  "exam_count": 22,
-  "review_item_count": 549,
+  "exam_count": 1,
+  "review_item_count": 2,
   "corpora": [
     {
       "corpus": "baleares_official_primary",
-      "exams": 2,
-      "ready_questions": 80,
-      "needs_review_questions": 44,
-      "excluded_annulled_questions": 0
+      "exams": 1,
+      "ready_exams": 0,
+      "needs_review_exams": 1,
+      "blocked_empty_exams": 0,
+      "questions": 4,
+      "ready_questions": 2,
+      "needs_review_questions": 1,
+      "excluded_annulled_questions": 0,
+      "excluded_explicit_questions": 1
     }
   ],
   "exams": [
@@ -147,19 +198,35 @@ Adapter policy:
       "id": "baleares-2024-segundo-llamamiento",
       "corpus": "baleares_official_primary",
       "status": "needs_review",
-      "questions": 72,
-      "ready": 69,
-      "needs_review": 3
+      "questions": 4,
+      "ready": 2,
+      "needs_review": 1,
+      "excluded_annulled": 0,
+      "excluded_explicit": 1
     }
   ],
   "review_items": [
     {
       "exam_id": "baleares-2024-segundo-llamamiento",
-      "ordinal": 38,
+      "corpus": "baleares_official_primary",
+      "ordinal": 3,
       "status": "needs_review",
+      "review_decision": null,
       "quality_flags": ["missing_official_answer"],
       "answer_status": "missing",
       "choice_count": 4,
+      "prompt_preview": "...",
+      "normalized_path": ".cache/nursing_ope/normalized/baleares-2024-segundo-llamamiento.json"
+    },
+    {
+      "exam_id": "baleares-2024-segundo-llamamiento",
+      "corpus": "baleares_official_primary",
+      "ordinal": 4,
+      "status": "excluded_explicit",
+      "review_decision": "exclude",
+      "quality_flags": [],
+      "answer_status": "out_of_range",
+      "choice_count": 0,
       "prompt_preview": "...",
       "normalized_path": ".cache/nursing_ope/normalized/baleares-2024-segundo-llamamiento.json"
     }
@@ -241,7 +308,8 @@ before converting to `.quiz`.
 
 ## Normalized JSON shape
 
-`normalize` does not create `.quiz` files. It reshapes parsed JSON into a corpus-aware, host-side normalized form:
+`normalize` does not create `.quiz` files. It reshapes parsed JSON into a corpus-aware, host-side normalized form and
+records overlay review state when present:
 
 ```json
 {
@@ -278,6 +346,21 @@ before converting to `.quiz`.
         "source": "official_answer_key"
       },
       "quality_flags": [],
+      "review": {
+        "status": "completed",
+        "decision": "ready",
+        "reviewed_at": "2025-01-15",
+        "notes": ["Corrected against official PDF."],
+        "exclusion_reason": null
+      },
+      "provenance": {
+        "overlay": {
+          "source": "scripts/nursing_ope_pipeline/overlays/baleares_official_primary.v1.json",
+          "question_id": "baleares-2023-primer-llamamiento#1",
+          "decision": "ready",
+          "applied": ["prompt", "choices", "official_answer"]
+        }
+      },
       "raw_refs": {
         "parsed_json_path": ".cache/nursing_ope/json/baleares-2023-primer-llamamiento.json",
         "source_question_ordinal": 1,
