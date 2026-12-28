@@ -26,7 +26,10 @@ class OverlayNormalizationTest(unittest.TestCase):
             category="Enfermero/enfermera",
             year=2023,
             label="Examen 2023. Primer llamamiento",
-            official_urls={"exam": "https://example.invalid/exam.pdf", "answers": "https://example.invalid/answers.pdf"},
+            official_urls={
+                "exam": "https://example.invalid/exam.pdf",
+                "answers": "https://example.invalid/answers.pdf",
+            },
             corpus="baleares_official_primary",
         )
         self.unrelated_entry = ope_corpus.ManifestEntry(
@@ -35,7 +38,10 @@ class OverlayNormalizationTest(unittest.TestCase):
             category="Enfermero/enfermera",
             year=2023,
             label="OEP extraordinaria Decreto-ley 12/2022. Examen 2023",
-            official_urls={"exam": "https://example.invalid/andalucia-exam.pdf", "answers": "https://example.invalid/andalucia-answers.pdf"},
+            official_urls={
+                "exam": "https://example.invalid/andalucia-exam.pdf",
+                "answers": "https://example.invalid/andalucia-answers.pdf",
+            },
             corpus="fuden_2022_2024_checklist",
         )
 
@@ -51,7 +57,10 @@ class OverlayNormalizationTest(unittest.TestCase):
                     "correct_choice": 2,
                     "explanation": None,
                     "source_page": None,
-                    "review": {"status": "needs_review", "notes": ["Official answer points outside parsed choices"]},
+                    "review": {
+                        "status": "needs_review",
+                        "notes": ["Official answer points outside parsed choices"],
+                    },
                 },
                 {
                     "ordinal": 2,
@@ -69,13 +78,20 @@ class OverlayNormalizationTest(unittest.TestCase):
                     "correct_choice": None,
                     "explanation": None,
                     "source_page": None,
-                    "review": {"status": "needs_review", "notes": ["Official answer marks this question as anulada"]},
+                    "review": {
+                        "status": "needs_review",
+                        "notes": ["Official answer marks this question as anulada"],
+                    },
                 },
             ],
         }
-        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
 
-    def test_normalize_exam_applies_overlay_corrections_and_preserves_annulment_provenance(self) -> None:
+    def test_normalize_exam_applies_overlay_corrections_and_preserves_annulment_provenance(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             source = Path(tmp_dir) / f"{self.entry.id}.json"
             self.write_parsed_exam(source)
@@ -102,36 +118,65 @@ class OverlayNormalizationTest(unittest.TestCase):
             normalized = ope_corpus.normalize_exam(
                 self.entry,
                 source,
-                overlay=ope_corpus.load_overlay_payload(overlay, source=Path("synthetic-overlay.json")),
+                overlay=ope_corpus.load_overlay_payload(
+                    overlay, source=Path("synthetic-overlay.json")
+                ),
             )
 
         corrected = normalized["questions"][0]
         self.assertEqual(corrected["prompt"], "Corrected official prompt")
-        self.assertEqual([choice["text"] for choice in corrected["choices"]], ["A", "B", "C", "D"])
-        self.assertEqual(corrected["answer"], {"choice_id": "D", "status": "official", "source": "overlay_official_answer"})
+        self.assertEqual(
+            [choice["text"] for choice in corrected["choices"]], ["A", "B", "C", "D"]
+        )
+        self.assertEqual(
+            corrected["answer"],
+            {
+                "choice_id": "D",
+                "status": "official",
+                "source": "overlay_official_answer",
+            },
+        )
         self.assertEqual(corrected["quality_flags"], [])
         self.assertEqual(corrected["review"]["decision"], "ready")
-        self.assertEqual(corrected["provenance"]["overlay"]["question_id"], f"{self.entry.id}#1")
-        self.assertEqual(corrected["raw_refs"]["source_choices"], ["One", "Two", "Three"])
+        self.assertEqual(
+            corrected["provenance"]["overlay"]["question_id"], f"{self.entry.id}#1"
+        )
+        self.assertEqual(
+            corrected["raw_refs"]["source_choices"], ["One", "Two", "Three"]
+        )
         self.assertEqual(ope_corpus.question_review_status(corrected), "ready")
 
         excluded = normalized["questions"][1]
         self.assertEqual(excluded["review"]["decision"], "exclude")
-        self.assertEqual(excluded["review"]["exclusion_reason"], "Reviewed as non-target content.")
-        self.assertEqual(ope_corpus.question_review_status(excluded), "excluded_explicit")
+        self.assertEqual(
+            excluded["review"]["exclusion_reason"], "Reviewed as non-target content."
+        )
+        self.assertEqual(
+            ope_corpus.question_review_status(excluded), "excluded_explicit"
+        )
 
         annulled = normalized["questions"][2]
         self.assertEqual(annulled["answer"]["status"], "annulled")
         self.assertIsNone(annulled["provenance"]["overlay"])
-        self.assertEqual(ope_corpus.question_review_status(annulled), "excluded_annulled")
+        self.assertEqual(
+            ope_corpus.question_review_status(annulled), "excluded_annulled"
+        )
 
-    def test_overlay_validation_rejects_missing_reason_unknown_fields_stale_ids_duplicate_decisions_and_invalid_answer_mapping(self) -> None:
+    def test_overlay_validation_rejects_missing_reason_unknown_fields_stale_ids_duplicate_decisions_and_invalid_answer_mapping(
+        self,
+    ) -> None:
         stale_exam = self.entry.id
         cases = {
             "missing-reason": {
                 "schema": "reader-quiz.exam-overlay.v1",
                 "corpus": "baleares_official_primary",
-                "questions": {f"{stale_exam}#2": {"decision": "exclude", "reviewed_at": "2025-01-15", "notes": []}},
+                "questions": {
+                    f"{stale_exam}#2": {
+                        "decision": "exclude",
+                        "reviewed_at": "2025-01-15",
+                        "notes": [],
+                    }
+                },
             },
             "unknown-record-field": {
                 "schema": "reader-quiz.exam-overlay.v1",
@@ -160,9 +205,10 @@ class OverlayNormalizationTest(unittest.TestCase):
             },
         }
         for name, payload in cases.items():
-            with self.subTest(name=name):
-                with self.assertRaisesRegex(RuntimeError, "overlay"):
-                    ope_corpus.load_overlay_payload(payload, source=Path(f"{name}.json"))
+            with self.subTest(name=name), self.assertRaisesRegex(
+                RuntimeError, "overlay"
+            ):
+                ope_corpus.load_overlay_payload(payload, source=Path(f"{name}.json"))
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             source = Path(tmp_dir) / f"{self.entry.id}.json"
@@ -232,7 +278,9 @@ class OverlayNormalizationTest(unittest.TestCase):
             second = ope_corpus.normalize_exam(self.entry, source, overlay=overlay)
         self.assertEqual(first, second)
 
-    def test_default_overlay_selection_uses_patchable_fixture_and_explicit_overlay_remains_strict(self) -> None:
+    def test_default_overlay_selection_uses_patchable_fixture_and_explicit_overlay_remains_strict(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             workdir = Path(tmp_dir) / "workdir"
             json_dir = workdir / "json"
@@ -240,7 +288,10 @@ class OverlayNormalizationTest(unittest.TestCase):
             source = json_dir / f"{self.unrelated_entry.id}.json"
             payload = {
                 "schema": ope_corpus.SCHEMA,
-                "deck": {"id": self.unrelated_entry.id, "title": "Synthetic Andalucia Deck"},
+                "deck": {
+                    "id": self.unrelated_entry.id,
+                    "title": "Synthetic Andalucia Deck",
+                },
                 "questions": [
                     {
                         "ordinal": 1,
@@ -253,13 +304,25 @@ class OverlayNormalizationTest(unittest.TestCase):
                     }
                 ],
             }
-            source.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            source.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
             outdir = workdir / "normalized"
             result = ope_corpus.cmd_normalize(
-                argparse_namespace(workdir=workdir, corpus=["fuden_2022_2024_checklist"], outdir=outdir, overlay=None, no_overlay=False, include_adjacent_excluded=False)
+                argparse_namespace(
+                    workdir=workdir,
+                    corpus=["fuden_2022_2024_checklist"],
+                    outdir=outdir,
+                    overlay=None,
+                    no_overlay=False,
+                    include_adjacent_excluded=False,
+                )
             )
             self.assertEqual(result, 0)
-            normalized = json.loads((outdir / f"{self.unrelated_entry.id}.json").read_text(encoding="utf-8"))
+            normalized = json.loads(
+                (outdir / f"{self.unrelated_entry.id}.json").read_text(encoding="utf-8")
+            )
             self.assertIsNone(normalized["questions"][0]["provenance"]["overlay"])
 
             overlay_path = Path(tmp_dir) / "synthetic-overlay.json"
@@ -284,7 +347,9 @@ class OverlayNormalizationTest(unittest.TestCase):
                 + "\n",
                 encoding="utf-8",
             )
-            with mock.patch.object(ope_corpus, "DEFAULT_BALEARES_OVERLAY", overlay_path):
+            with mock.patch.object(
+                ope_corpus, "DEFAULT_BALEARES_OVERLAY", overlay_path
+            ):
                 self.assertEqual(
                     ope_corpus.select_overlay_path(
                         argparse_namespace(overlay=None, no_overlay=False),
@@ -338,7 +403,9 @@ class OverlayNormalizationTest(unittest.TestCase):
                 + "\n",
                 encoding="utf-8",
             )
-            with mock.patch.object(ope_corpus, "DEFAULT_BALEARES_OVERLAY", overlay_path):
+            with mock.patch.object(
+                ope_corpus, "DEFAULT_BALEARES_OVERLAY", overlay_path
+            ):
                 result = ope_corpus.cmd_normalize(
                     argparse_namespace(
                         workdir=workdir,
@@ -350,11 +417,15 @@ class OverlayNormalizationTest(unittest.TestCase):
                     )
                 )
             self.assertEqual(result, 0)
-            normalized = json.loads((outdir / f"{self.entry.id}.json").read_text(encoding="utf-8"))
+            normalized = json.loads(
+                (outdir / f"{self.entry.id}.json").read_text(encoding="utf-8")
+            )
             self.assertIsNone(normalized["questions"][0]["provenance"]["overlay"])
             self.assertEqual(normalized["questions"][0]["review"]["status"], "pending")
 
-    def test_empty_overlay_preserves_baseline_ready_questions_without_explicit_review(self) -> None:
+    def test_empty_overlay_preserves_baseline_ready_questions_without_explicit_review(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             source = Path(tmp_dir) / f"{self.entry.id}.json"
             payload = {
@@ -381,7 +452,10 @@ class OverlayNormalizationTest(unittest.TestCase):
                     },
                 ],
             }
-            source.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            source.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
             normalized = ope_corpus.normalize_exam(
                 self.entry,
                 source,
@@ -399,7 +473,9 @@ class OverlayNormalizationTest(unittest.TestCase):
         self.assertEqual(ope_corpus.question_review_status(ready_question), "ready")
         self.assertEqual(ready_question["review"]["status"], "pending")
         self.assertIsNone(ready_question["review"]["decision"])
-        self.assertEqual(ope_corpus.question_review_status(flagged_question), "needs_review")
+        self.assertEqual(
+            ope_corpus.question_review_status(flagged_question), "needs_review"
+        )
 
     def test_production_baleares_overlay_has_expected_decision_totals(self) -> None:
         overlay = ope_corpus.load_overlay(ope_corpus.DEFAULT_BALEARES_OVERLAY)
@@ -408,7 +484,9 @@ class OverlayNormalizationTest(unittest.TestCase):
         self.assertEqual(decisions.count("ready"), 39)
         self.assertEqual(decisions.count("exclude"), 5)
 
-    def test_production_baleares_overlay_keeps_expected_exam_distribution_and_exclusions(self) -> None:
+    def test_production_baleares_overlay_keeps_expected_exam_distribution_and_exclusions(
+        self,
+    ) -> None:
         overlay = ope_corpus.load_overlay(ope_corpus.DEFAULT_BALEARES_OVERLAY)
         by_exam: dict[str, dict[str, int]] = {}
         excluded_ids: list[str] = []

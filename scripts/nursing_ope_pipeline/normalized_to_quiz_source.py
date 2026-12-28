@@ -31,7 +31,9 @@ def require_object(value: Any, context: str) -> dict[str, Any]:
 
 
 def require_string(value: Any, context: str) -> str:
-    return require(value, isinstance(value, str) and bool(value), context, "a non-empty string")
+    return require(
+        value, isinstance(value, str) and bool(value), context, "a non-empty string"
+    )
 
 
 def require_bool(value: Any, context: str) -> bool:
@@ -49,23 +51,43 @@ def question_is_explicitly_excluded(item: dict[str, Any], *, index: int) -> bool
     review = require_object(review, f"questions[{index}].review")
     if review.get("decision") != "exclude":
         return False
-    review_status = require_string(review.get("status"), f"questions[{index}].review.status")
-    require(review_status, review_status == "completed", f"questions[{index}].review.status", "'completed' when decision is 'exclude'")
-    require_string(review.get("exclusion_reason"), f"questions[{index}].review.exclusion_reason")
+    review_status = require_string(
+        review.get("status"), f"questions[{index}].review.status"
+    )
+    require(
+        review_status,
+        review_status == "completed",
+        f"questions[{index}].review.status",
+        "'completed' when decision is 'exclude'",
+    )
+    require_string(
+        review.get("exclusion_reason"), f"questions[{index}].review.exclusion_reason"
+    )
     return True
 
 
-def question_ready_for_conversion(item: dict[str, Any], *, index: int, status: str, raw_choices: list[Any], flags: list[Any]) -> bool:
+def question_ready_for_conversion(
+    item: dict[str, Any],
+    *,
+    index: int,
+    status: str,
+    raw_choices: list[Any],
+    flags: list[Any],
+) -> bool:
     if status != "official" or len(raw_choices) != 4 or flags:
         return False
     review = item.get("review")
     if review is None:
         return True
     review = require_object(review, f"questions[{index}].review")
-    review_status = require_string(review.get("status"), f"questions[{index}].review.status")
+    review_status = require_string(
+        review.get("status"), f"questions[{index}].review.status"
+    )
     decision = review.get("decision")
-    return review_status == "completed" and decision == "ready" or (
-        review_status == "pending" and decision is None
+    return (
+        review_status == "completed"
+        and decision == "ready"
+        or (review_status == "pending" and decision is None)
     )
 
 
@@ -80,24 +102,42 @@ def convert_question(question: Any, *, index: int) -> dict[str, Any] | None:
         return None
 
     raw_choices = require_list(item.get("choices"), f"questions[{index}].choices")
-    flags = require_list(item.get("quality_flags", []), f"questions[{index}].quality_flags")
-    if not question_ready_for_conversion(item, index=index, status=status, raw_choices=raw_choices, flags=flags):
+    flags = require_list(
+        item.get("quality_flags", []), f"questions[{index}].quality_flags"
+    )
+    if not question_ready_for_conversion(
+        item, index=index, status=status, raw_choices=raw_choices, flags=flags
+    ):
         fail(f"Question {index + 1} needs review and cannot be converted")
 
     prompt = require_string(item.get("prompt"), f"questions[{index}].prompt")
-    answer_choice_id = require_string(answer.get("choice_id"), f"questions[{index}].answer.choice_id")
+    answer_choice_id = require_string(
+        answer.get("choice_id"), f"questions[{index}].answer.choice_id"
+    )
     choices, choice_ids = [], []
     for choice_index, choice in enumerate(raw_choices):
-        choice_item = require_object(choice, f"questions[{index}].choices[{choice_index}]")
-        choice_id = require_string(choice_item.get("id"), f"questions[{index}].choices[{choice_index}].id")
-        choice_text = require_string(choice_item.get("text"), f"questions[{index}].choices[{choice_index}].text")
+        choice_item = require_object(
+            choice, f"questions[{index}].choices[{choice_index}]"
+        )
+        choice_id = require_string(
+            choice_item.get("id"), f"questions[{index}].choices[{choice_index}].id"
+        )
+        choice_text = require_string(
+            choice_item.get("text"), f"questions[{index}].choices[{choice_index}].text"
+        )
         if choice_id in choice_ids:
             fail(f"Question {index + 1} has duplicate choice_id {choice_id!r}")
         choice_ids.append(choice_id)
         choices.append(choice_text)
     if answer_choice_id not in choice_ids:
-        fail(f"Question {index + 1} answer.choice_id {answer_choice_id!r} does not match any choice_id")
-    return {"prompt": prompt, "choices": choices, "correct": choice_ids.index(answer_choice_id)}
+        fail(
+            f"Question {index + 1} answer.choice_id {answer_choice_id!r} does not match any choice_id"
+        )
+    return {
+        "prompt": prompt,
+        "choices": choices,
+        "correct": choice_ids.index(answer_choice_id),
+    }
 
 
 def reject_duplicate_object_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -157,7 +197,9 @@ def convert_payload(document: Any) -> dict[str, Any]:
 
     questions = [
         converted
-        for index, question in enumerate(require_list(root.get("questions"), "questions"))
+        for index, question in enumerate(
+            require_list(root.get("questions"), "questions")
+        )
         if (converted := convert_question(question, index=index)) is not None
     ]
     if not questions:
@@ -173,7 +215,9 @@ def convert_payload(document: Any) -> dict[str, Any]:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Convert reader-quiz.exam-normalized.v1 JSON into quiz-source-v1 JSON.")
+    parser = argparse.ArgumentParser(
+        description="Convert reader-quiz.exam-normalized.v1 JSON into quiz-source-v1 JSON."
+    )
     parser.add_argument("input", type=Path, help="input normalized JSON path")
     parser.add_argument("output", type=Path, help="output quiz-source JSON path")
     return parser.parse_args(argv)
