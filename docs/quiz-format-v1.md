@@ -72,5 +72,6 @@ Payload order is:
 
 ## Host conversion boundary
 - Canonical JSON-to-`.quiz` conversion is a host-side responsibility implemented by `tools/quiz/convert_quiz.py`.
+- The nursing OPE pipeline emits `quiz-source-v1` via `scripts/nursing_ope_pipeline/normalized_to_quiz_source.py` from `reader-quiz.exam-normalized.v1` files; see `scripts/nursing_ope_pipeline/README.md`.
 - Firmware MUST NOT parse CSV or JSON decks on-device.
 - Deploy converted decks by copying `.quiz` artifacts to root-level `/quiz/*.quiz` on the SD card.
