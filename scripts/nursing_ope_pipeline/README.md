@@ -84,6 +84,16 @@ python3 scripts/nursing_ope_pipeline/ope_corpus.py review-queue \
   --corpus baleares_official_primary \
   --only-needs-review
 
+# Export a normalized exam into canonical quiz-source-v1 JSON (host-side adapter)
+python3 scripts/nursing_ope_pipeline/normalized_to_quiz_source.py \
+  .cache/nursing_ope/normalized/<exam-id>.json \
+  .cache/nursing_ope/quiz-source/<exam-id>.json
+
+# Convert quiz-source-v1 JSON into the firmware .quiz artifact
+python3 tools/quiz/convert_quiz.py \
+  .cache/nursing_ope/quiz-source/<exam-id>.json \
+  .cache/nursing_ope/quiz/<exam-id>.quiz
+
 # Or parse one exam text plus one answer-key text into canonical JSON
 python3 scripts/nursing_ope_pipeline/ope_corpus.py parse \
   --exam-id baleares-2023-primer-llamamiento \
@@ -93,8 +103,9 @@ python3 scripts/nursing_ope_pipeline/ope_corpus.py parse \
 ```
 
 Parsed JSON stays in `.cache/nursing_ope/json`; normalized JSON stays in `.cache/nursing_ope/normalized` by default.
-The review queue is written to `.cache/nursing_ope/review_queue.json` by default. These cache outputs are host-side
-working artifacts and should not be committed.
+The review queue is written to `.cache/nursing_ope/review_queue.json` by default. Exported `quiz-source-v1` JSON and
+`.quiz` artifacts are written to the paths passed on the command line. These cache outputs are host-side working
+artifacts and should not be committed.
 
 
 ## Current curation status

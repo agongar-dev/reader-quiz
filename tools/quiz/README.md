@@ -8,6 +8,10 @@ The firmware only reads binary `.quiz` artifacts from the SD card. It does **not
 python3 tools/quiz/convert_quiz.py source.json output.quiz
 ```
 
+For the nursing OPE corpus, canonical `quiz-source-v1` JSON is produced by the pipeline adapter
+`scripts/nursing_ope_pipeline/normalized_to_quiz_source.py`; see
+[`scripts/nursing_ope_pipeline/README.md`](../../scripts/nursing_ope_pipeline/README.md).
+
 Canonical UTF-8 JSON input:
 
 ```json
